@@ -26,8 +26,8 @@ export interface QuizSettings {
   units: number[];
   rangeStart: number;
   rangeEnd: number;
-  modes: QuizMode[];
+  mode: QuizMode; // 改为单数，支持单选
   includeStar: boolean;
-  practiceMistakesOnly?: boolean; // 新增：是否仅练习错题
-  customWords?: Word[]; // 内部注入的单词池
+  practiceMistakesOnly?: boolean;
+  customWords?: Word[];
 }

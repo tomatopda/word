@@ -8,36 +8,32 @@ interface Props {
 }
 
 export const WordSelector: React.FC<Props> = ({ onStart }) => {
-  const [selectedGrade, setSelectedGrade] = useState<string>("初一下册");
+  const [selectedGrade, setSelectedGrade] = useState<string>("初一上册");
   const [selectedUnits, setSelectedUnits] = useState<number[]>([]);
-  const [rangeStart, setRangeStart] = useState<number>(1);
-  const [rangeEnd, setRangeEnd] = useState<number>(1);
-  const [modes, setModes] = useState<QuizMode[]>([QuizMode.CN_TO_EN]);
+  const [rangeStart, setRangeStart] = useState<string>("1"); // 改为字符串
+  const [rangeEnd, setRangeEnd] = useState<string>("1");   // 改为字符串
+  const [selectedMode, setSelectedMode] = useState<QuizMode>(QuizMode.CN_TO_EN); // 单选
   const [includeStar, setIncludeStar] = useState(true);
   const [practiceMistakesOnly, setPracticeMistakesOnly] = useState(false);
   const [mistakeCount, setMistakeCount] = useState(0);
 
   const availableGrades = useMemo(() => getAvailableGrades(), []);
 
-  // 根据选择的年级过滤单词
   const currentGradeWords = useMemo(() => {
     return wordsDB.filter(w => w.grade === selectedGrade);
   }, [selectedGrade]);
 
-  // 根据当前年级单词计算单元列表
   const units = useMemo(() => {
     const unitSet = new Set(currentGradeWords.map(w => w.unit));
-    // Fix: Explicitly type a and b as numbers to prevent "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type" error
     return Array.from(unitSet).sort((a: number, b: number) => a - b);
   }, [currentGradeWords]);
 
   const maxId = useMemo(() => currentGradeWords.length || 1, [currentGradeWords]);
 
-  // 当年级切换时，重置单元选择和范围
   useEffect(() => {
     setSelectedUnits([]);
-    setRangeStart(1);
-    setRangeEnd(maxId);
+    setRangeStart("1");
+    setRangeEnd(maxId.toString());
   }, [selectedGrade, maxId]);
 
   useEffect(() => {
@@ -50,12 +46,6 @@ export const WordSelector: React.FC<Props> = ({ onStart }) => {
   const handleToggleUnit = (unit: number) => {
     setSelectedUnits(prev => 
       prev.includes(unit) ? prev.filter(u => u !== unit) : [...prev, unit]
-    );
-  };
-
-  const handleToggleMode = (mode: QuizMode) => {
-    setModes(prev => 
-      prev.includes(mode) ? prev.filter(m => m !== mode) : [...prev, mode]
     );
   };
 
@@ -138,33 +128,30 @@ export const WordSelector: React.FC<Props> = ({ onStart }) => {
               </div>
             </section>
 
-            {/* Range within selected grade */}
+            {/* Range */}
             <section className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-2">起始编号 (1-{maxId})</label>
+                <label className="block text-sm font-bold text-slate-700 mb-2">起始编号</label>
                 <input 
                   type="number" 
-                  min={1} 
-                  max={maxId}
                   value={rangeStart}
-                  onChange={(e) => setRangeStart(Number(e.target.value))}
+                  onChange={(e) => setRangeStart(e.target.value)}
+                  placeholder="1"
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-center font-bold"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-2">结束编号 (1-{maxId})</label>
+                <label className="block text-sm font-bold text-slate-700 mb-2">结束编号</label>
                 <input 
                   type="number" 
-                  min={1} 
-                  max={maxId}
                   value={rangeEnd}
-                  onChange={(e) => setRangeEnd(Number(e.target.value))}
+                  onChange={(e) => setRangeEnd(e.target.value)}
+                  placeholder={maxId.toString()}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-center font-bold"
                 />
               </div>
             </section>
 
-            {/* Include Star Words */}
             <section className="flex items-center gap-3 bg-blue-50 p-3 rounded-xl border border-blue-100">
               <input 
                 type="checkbox" 
@@ -173,14 +160,14 @@ export const WordSelector: React.FC<Props> = ({ onStart }) => {
                 onChange={(e) => setIncludeStar(e.target.checked)}
                 className="w-6 h-6 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
               />
-              <label htmlFor="starWords" className="text-sm font-bold text-blue-800 cursor-pointer select-none">包含 * 号核心词 (听说考试重点)</label>
+              <label htmlFor="starWords" className="text-sm font-bold text-blue-800 cursor-pointer select-none">包含 * 号核心词</label>
             </section>
           </div>
         )}
 
-        {/* Practice Modes */}
+        {/* Practice Modes - Single Choice */}
         <section>
-          <label className="block text-sm font-bold text-slate-700 mb-3">练习模式 (可多选)</label>
+          <label className="block text-sm font-bold text-slate-700 mb-3">练习模式 (单选)</label>
           <div className="grid grid-cols-3 gap-3">
             {[
               { id: QuizMode.CN_TO_EN, label: '汉译英' },
@@ -189,10 +176,10 @@ export const WordSelector: React.FC<Props> = ({ onStart }) => {
             ].map(m => (
               <button
                 key={m.id}
-                onClick={() => handleToggleMode(m.id)}
+                onClick={() => setSelectedMode(m.id)}
                 className={`p-3 rounded-xl border text-sm font-bold transition-all ${
-                  modes.includes(m.id)
-                    ? 'bg-blue-50 text-blue-600 border-blue-300 ring-2 ring-blue-300 shadow-inner'
+                  selectedMode === m.id
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-md scale-105'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-blue-200'
                 }`}
               >
@@ -202,25 +189,28 @@ export const WordSelector: React.FC<Props> = ({ onStart }) => {
           </div>
         </section>
 
-        {/* Action Button */}
         <button
-          onClick={() => onStart({ 
-            grade: selectedGrade, 
-            units: selectedUnits, 
-            rangeStart, 
-            rangeEnd, 
-            modes, 
-            includeStar,
-            practiceMistakesOnly,
-            customWords: practiceMistakesOnly ? undefined : currentGradeWords.filter(w => {
-              const unitMatch = selectedUnits.length === 0 || selectedUnits.includes(w.unit);
-              const idMatch = w.id >= rangeStart && w.id <= rangeEnd;
-              const starMatch = includeStar ? true : !w.isStar;
-              return unitMatch && idMatch && starMatch;
-            })
-          })}
-          disabled={modes.length === 0 || (practiceMistakesOnly && mistakeCount === 0)}
-          className={`w-full py-5 text-white rounded-2xl font-black text-xl transition-all shadow-xl active:scale-95 disabled:bg-slate-300 disabled:cursor-not-allowed mt-4 ${practiceMistakesOnly ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}`}
+          onClick={() => {
+            const start = parseInt(rangeStart) || 1;
+            const end = parseInt(rangeEnd) || maxId;
+            onStart({ 
+              grade: selectedGrade, 
+              units: selectedUnits, 
+              rangeStart: start, 
+              rangeEnd: end, 
+              mode: selectedMode, 
+              includeStar,
+              practiceMistakesOnly,
+              customWords: practiceMistakesOnly ? undefined : currentGradeWords.filter(w => {
+                const unitMatch = selectedUnits.length === 0 || selectedUnits.includes(w.unit);
+                const idMatch = w.id >= start && w.id <= end;
+                const starMatch = includeStar ? true : !w.isStar;
+                return unitMatch && idMatch && starMatch;
+              })
+            });
+          }}
+          disabled={practiceMistakesOnly && mistakeCount === 0}
+          className={`w-full py-5 text-white rounded-2xl font-black text-xl transition-all shadow-xl active:scale-95 disabled:bg-slate-300 mt-4 ${practiceMistakesOnly ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'}`}
         >
           {practiceMistakesOnly ? '开始错题攻克' : '进入单词挑战'}
         </button>

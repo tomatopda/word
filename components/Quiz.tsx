@@ -36,14 +36,13 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // 仅在英译汉模式下自动聚焦
     if (showFeedback === null && inputRef.current && !isEnglishInput) {
       inputRef.current.focus();
     }
   }, [currentIndex, showFeedback]);
 
   useEffect(() => {
-    let filtered = (settings as any).customWords || wordsDB.filter(w => {
+    let filtered = settings.customWords || wordsDB.filter(w => {
       const withinUnit = settings.units.length === 0 || settings.units.includes(w.unit);
       const withinIdRange = w.id >= settings.rangeStart && w.id <= settings.rangeEnd;
       const starCheck = settings.includeStar ? true : !w.isStar;
@@ -52,14 +51,12 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
 
     filtered = [...filtered].sort(() => Math.random() - 0.5);
 
-    const generated: QuizQuestion[] = [];
-    filtered.forEach((w: Word) => {
-      settings.modes.forEach(mode => {
-        generated.push({ word: w, type: mode });
-      });
-    });
+    const generated: QuizQuestion[] = filtered.map(w => ({
+      word: w,
+      type: settings.mode
+    }));
 
-    setQuestions(generated.sort(() => Math.random() - 0.5));
+    setQuestions(generated);
   }, [settings]);
 
   const currentQ = questions[currentIndex];
@@ -92,7 +89,8 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
     }
 
     setShowFeedback(isCorrect);
-    setResults(prev => [...prev, { word: currentQ.word, isCorrect }]);
+    const updatedResults = [...results, { word: currentQ.word, isCorrect }];
+    setResults(updatedResults);
     
     setTimeout(() => {
       if (currentIndex < questions.length - 1) {
@@ -100,7 +98,7 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
         setInputValue('');
         setShowFeedback(null);
       } else {
-        onFinish([...results, { word: currentQ.word, isCorrect }]);
+        onFinish(updatedResults);
       }
     }, isCorrect ? 800 : 2500);
   };
@@ -154,8 +152,7 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
               <button 
                 type="button"
                 onClick={handleSpeak}
-                disabled={isLoadingAudio}
-                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all shadow-inner relative ${isLoadingAudio ? 'bg-slate-100 scale-95' : 'bg-blue-100 text-blue-600 hover:bg-blue-200'}`}
+                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all shadow-inner relative ${isLoadingAudio ? 'bg-slate-100' : 'bg-blue-100 text-blue-600 hover:bg-blue-200'}`}
               >
                 {isLoadingAudio ? (
                   <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
@@ -165,10 +162,6 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
                   </svg>
                 )}
               </button>
-              <div className="text-left">
-                <p className="text-blue-500 font-serif text-2xl">{currentQ.word.phonetics}</p>
-                <p className="text-slate-400 text-sm mt-1">点击喇叭朗读</p>
-              </div>
             </div>
           </div>
         );
@@ -198,7 +191,7 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
                  <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-white">
                    <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
                  </div>
-                 <p className="text-green-700 font-bold text-xl">真棒！回答正确</p>
+                 <p className="text-green-700 font-bold text-xl">回答正确</p>
                </div>
              ) : (
                <div className="text-center px-6">
@@ -208,8 +201,7 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
                  <p className="text-red-700 font-bold text-xl mb-2">哎呀，记错了</p>
                  <div className="bg-white p-4 rounded-xl border border-red-200 shadow-sm text-left max-w-[280px] mx-auto">
                    <p className="text-slate-800 text-lg font-bold">{currentQ.word.english}</p>
-                   <p className="text-blue-600 font-serif text-sm">{currentQ.word.phonetics}</p>
-                   <p className="text-slate-600 mt-1 text-sm">{currentQ.word.pos} {currentQ.word.chinese}</p>
+                   <p className="text-slate-600 mt-1 text-sm">{currentQ.word.chinese}</p>
                  </div>
                </div>
              )}
@@ -222,44 +214,28 @@ export const Quiz: React.FC<Props> = ({ settings, onFinish }) => {
 
         <div className="space-y-4">
           {isEnglishInput ? (
-            /* 虚拟输入框：彻底杜绝系统键盘弹出 */
             <div className="w-full p-4 min-h-[68px] text-2xl text-center bg-slate-50 border-2 border-slate-200 rounded-2xl flex items-center justify-center break-all">
               <span className="text-slate-800">{inputValue}</span>
               {showFeedback === null && <span className="cursor-blink"></span>}
-              {inputValue === '' && showFeedback === null && <span className="text-slate-300 text-lg absolute">拼写单词...</span>}
             </div>
           ) : (
-            /* 英译汉：由于需要复杂的中文输入法，保留真实输入框 */
             <form onSubmit={handleSubmit}>
               <input
                 ref={inputRef}
                 type="text"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
-                placeholder="输入中文含义..."
-                className="w-full p-4 text-xl text-center bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-blue-400 focus:bg-white outline-none transition-all placeholder:text-slate-300"
+                placeholder="输入含义..."
+                className="w-full p-4 text-xl text-center bg-slate-50 border-2 border-slate-200 rounded-2xl outline-none"
               />
-              <button
-                type="submit"
-                className="w-full mt-4 py-4 bg-slate-800 text-white rounded-2xl font-bold text-lg hover:bg-slate-900 transition-all shadow-lg active:scale-95"
-              >
-                提交答案
-              </button>
+              <button type="submit" className="w-full mt-4 py-4 bg-slate-800 text-white rounded-2xl font-bold">提交</button>
             </form>
           )}
-        </div>
-        
-        <div className="mt-6 text-center text-slate-400 text-[10px] uppercase tracking-tighter">
-          Unit {currentQ.word.unit} • {currentQ.word.isStar ? '⭐ Core Vocabulary' : 'Normal'}
         </div>
       </div>
 
       {isEnglishInput && (
-        <SoftKeyboard 
-          onKey={handleKeyClick} 
-          onBackspace={handleBackspace} 
-          onSubmit={() => handleValidation(inputValue)} 
-        />
+        <SoftKeyboard onKey={handleKeyClick} onBackspace={handleBackspace} onSubmit={() => handleValidation(inputValue)} />
       )}
     </div>
   );
